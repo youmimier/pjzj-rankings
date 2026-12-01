@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>读不到的数据清单</title>
+<title>数据获取情况说明</title>
 <style>
   :root{--text:#1c2128;--muted:#5c6773;--line:#e3e7ec;--bg:#fff;--accent:#c2410c;--code-bg:#f5f6f8}
   *{box-sizing:border-box}
@@ -37,57 +37,55 @@
 <body><main>
 <p style="margin:0 0 22px"><a href="index.html" style="color:#c2410c;font-size:14px;text-decoration:none">← 回到榜单工具</a></p>
 
-<h1>读不到的数据清单 / 需要内部同事导出的部分</h1>
-<p>更新时间：2026-12-01。结论全部来自实测，不是推测。</p>
+<h1>数据获取情况说明</h1>
+<p>更新时间：2026-12-01</p>
+<p>这份说明回答一个问题：<strong>别人打开就能看到的榜单数据，我们拿到了多少；拿不到的，需要谁提供。</strong></p>
 <hr>
-<h2>一、读不到的，共 4 类</h2>
-<h3>1. 芒果TV「滚烫指数」的逐期数值 ❌ 最关键</h3>
-<p><strong>为什么读不到</strong></p>
-<ul><li>PC 站没有这个页面（<code>/dabang/</code>、<code>/rank/</code> 都是 SPA 兜底路由，与随机路径字节相同）</li><li>全站 JS 里「滚烫 / 指数 / zhuli / dabang」零命中</li><li>唯一像榜单宿主的 <code>vipact3.api.mgtv.com/api/v1/act/vote/*</code> 这组接口（<code>top/fans</code>、</li></ul>
-<p>  <code>contributionranklist</code>、<code>charlist</code>、<code>guard/rank/list</code>、<code>guard/rank/phase/info</code>）</p>
-<p>  <strong>接口是活的，但全部返回空列表</strong>，参数要 <code>act_name</code> + <code>ticket</code></p>
-<ul><li><code>zl.bz.mgtv.com</code>（zl=助力）后端还活着，但只暴露 <code>/user/info</code> 一个端点，参数未知</li></ul>
-<p><strong>需要提供的</strong>：每位选手 × 每个阶段（一公～总决赛）的滚烫指数数值。</p>
+<h2>一、已经能拿到的</h2>
+<table><thead><tr><th>数据</th><th>情况</th></tr></thead><tbody><tr><td>全季节目目录</td><td>86 期完整，含公次划分（一公～五公、总决赛）</td></tr><tr><td>总决赛阶段的投票数据</td><td>20 位选手完整票数，可直接读取</td></tr><tr><td>单集信息与播放量</td><td>完整</td></tr></tbody></table>
+<p>这三项不需要任何人配合，工具里已经内置。</p>
 <hr>
-<h3>2. 微博「火力指数」的完整名单 ❌ 官方就没公布</h3>
-<p><strong>为什么读不到</strong></p>
-<ul><li>入口 <code>m.weibo.cn/c/wbox?id=l331zrkexk&amp;cid=1399</code>（<code>object_id 1022:232723_vote_1399</code>）</li><li>匿名访问被 <code>Sina Visitor System</code> 拦死，container API 返回 <code>ok:-100</code></li><li><strong>更关键</strong>：官微按公演分期结算，<strong>每期只公布 TOP1（偶尔 TOP3），从来没有完整榜单</strong></li></ul>
-<p><strong>需要提供的</strong>：每一期的完整火力指数名单。如果后台也只有 TOP 几名，那就只能给前几名，</p>
-<p>我们在表里如实标「官方仅公布前 N」，<strong>不要为了凑齐而编数</strong>。</p>
+<h2>二、拿不到的，共 4 类</h2>
+<h3>1. 芒果TV「滚烫指数」的逐期数值 ⚠ 最关键</h3>
+<p><strong>为什么拿不到</strong></p>
+<p>站内没有可以公开访问的滚烫指数展示页面；App 内的榜单需要登录账号才能看到，</p>
+<p>外部无法批量读取。后台服务本身是正常运行的，只是没有对外开放的数据出口。</p>
+<p><strong>需要提供</strong>：每位选手 × 每个阶段（一公～总决赛）的滚烫指数数值。</p>
 <hr>
-<h3>3. 历史阶段（一公～五公）的「燃爆了」投票 ❌ 接口只给最新一期</h3>
-<p><strong>为什么读不到</strong></p>
-<p><code>https://vote.api.mgtv.com/chengfeng/query_vote_list</code> <strong>匿名可读</strong>，但：</p>
-<ul><li><code>phase_id</code> 不是入参，传了服务端直接忽略，<strong>永远只返回最新一期</strong></li><li><code>query_vote_history_list</code>、<code>query_vote_phase</code>、<code>query_month_top</code> 全部 404</li></ul>
-<p><strong>现状</strong>：只拿到 phase_id=16（总决赛阶段，2026-10-18～10-29，已结算）的完整 20 人数据。</p>
-<p><strong>需要提供的</strong>：一公～五公各阶段结束时的 <code>vote_list</code>（每人 燃爆了 / 冷场了 票数）。</p>
-<blockquote>这一类最好拿：如果后台能按 phase_id 查，直接导 CSV 就行。</blockquote>
+<h3>2. 微博「火力指数」的完整名单</h3>
+<p><strong>为什么拿不到</strong></p>
+<p>这个榜单由微博侧运营，按期结算。官方<strong>每期只公布 TOP1，偶尔公布 TOP3</strong>，</p>
+<p>从来没有发布过完整名单。</p>
+<p><strong>需要提供</strong>：每期的完整名单。如果后台也只有前几名，就如实给前几名——</p>
+<p><strong>不要为了凑齐而填补数字</strong>，缺失比编造安全得多。</p>
 <hr>
-<h3>4. 用户维度的助力明细 ❌ 需要登录态</h3>
-<p>每日领取次数、任务完成、个人贡献值——<code>query_user_vote</code>、<code>query_user_vote_list</code></p>
-<p>都要 <code>ticket</code> + <code>uuid</code> + <code>user_grade</code>（还有 <code>sign</code> 校验），拿不到。</p>
-<p><strong>是否需要</strong>：取决于客户到底想看&quot;选手排名&quot;还是&quot;粉丝贡献榜&quot;。<strong>建议先不做。</strong></p>
+<h3>3. 历史阶段（一公～五公）的投票数据</h3>
+<p><strong>为什么拿不到</strong></p>
+<p>平台的投票数据按阶段滚动，页面上只展示最新一期，历史阶段不在对外展示范围内。</p>
+<p><strong>目前只有</strong>：总决赛阶段（10/18–10/29）的完整 20 人票数。</p>
+<p><strong>需要提供</strong>：一公～五公各阶段结束时的投票结果（选手、名次、票数）。</p>
+<blockquote>这一类最好办：后台按阶段查一次、导一份表格即可。</blockquote>
 <hr>
-<h2>二、对照：已经能自动读到的</h2>
-<table><thead><tr><th>数据</th><th>接口</th><th>状态</th></tr></thead><tbody><tr><td>节目目录（86 期，含公次划分）</td><td><code>pcweb.api.mgtv.com/list/master?cid=896231</code></td><td>✅ 免签名免 Header</td></tr><tr><td>总决赛「燃爆了」投票（20 人完整）</td><td><code>vote.api.mgtv.com/chengfeng/query_vote_list</code></td><td>✅ 匿名 GET</td></tr><tr><td>单集元数据、播放量</td><td><code>pcweb.api.mgtv.com/video/info?vid=</code></td><td>✅ 匿名</td></tr></tbody></table>
-<p>对应脚本：<code>fetch_catalog.py</code>（分集目录）、<code>fetch_votes.py</code>（投票数据）。</p>
+<h3>4. 用户维度的助力明细</h3>
+<p>每日领取次数、任务完成情况、个人贡献值——需要具体账号的登录状态才能查看。</p>
+<p><strong>是否需要</strong>：取决于最终想看「选手排名」还是「粉丝贡献榜」。</p>
+<p><strong>建议先不做</strong>，等前四项尘埃落定再说。</p>
 <hr>
-<h2>三、怎么给</h2>
-<ol><li>打开 <code>web/index.html</code>，点「<strong>下载空白模板</strong>」，得到 <code>榜单数据_空白模板.csv</code></li></ol>
-<p>   （或者直接用 <code>data/导入模板_空白.csv</code>，内容一样）</p>
-<ol><li>在 Excel 里填 <code>数值</code> 列。<strong>留空 = 这期没数据，填 0 = 确实是 0</strong>，两者在页面上显示不同</li><li>存回 CSV，拖进页面「导入数据」区域</li></ol>
-<p>模板长这样，20 位选手 × 6 个阶段 × 2 个榜单 = 240 行：</p>
-<pre><code>榜单,阶段,选手,数值,采集时间,来源
-滚烫,一公,孙楠,,,
-滚烫,一公,阿云嘎,,,
-...
-火力,总决赛,管健嘉晨,,,</code></pre>
-<p><code>榜单</code> 列填 <strong>滚烫</strong> 或 <strong>火力</strong>；<code>阶段</code> 列填 <strong>一公/二公/三公/四公/五公/总决赛</strong>。</p>
+<h2>三、需要提供的表格格式</h2>
+<table><thead><tr><th>字段</th><th>必填</th><th>说明</th></tr></thead><tbody><tr><td>选手</td><td>是</td><td>姓名，与节目名单保持一致</td></tr><tr><td>公次</td><td>是</td><td>一公 / 二公 / 三公 / 四公 / 五公</td></tr><tr><td>排名</td><td>否</td><td>该公次的名次</td></tr><tr><td>票数</td><td>否</td><td>该公次的原始票数</td></tr><tr><td>采集时间</td><td>否</td><td>数据对应的日期</td></tr></tbody></table>
+<p><strong>重要</strong>：某位选手某一公没有数据时<strong>留空</strong>，不要填 0。</p>
+<p>留空和 0 在工具里是两种含义——留空表示&quot;这期没有数据&quot;，0 表示&quot;确实是 0 票&quot;。</p>
 <hr>
-<h2>四、填完之后，还要定的一件事</h2>
-<p><strong>总排名到底按哪个口径算。</strong> 下面三个候选指向完全不同的结果：</p>
-<table><thead><tr><th>口径</th><th>结果</th></tr></thead><tbody><tr><td>舞台投票排名</td><td>颜安第 1（1252 万）</td></tr><tr><td>滚烫指数排名</td><td>唐九洲长期第 1</td></tr><tr><td>成团结果</td><td>小沈阳年度总冠军</td></tr></tbody></table>
-<p>而且已知：<strong>投票第 17 名的小沈阳拿了总冠军，票数与第 1 名差 228 倍</strong>。</p>
-<p>所以「累计助力值排名」和「成团结果」是两套东西，客户必须明确说要哪个。</p>
+<h2>四、拿到之后怎么用</h2>
+<p>打开榜单工具，在「数据」页导出空白模板（100 行，20 位选手 × 5 个公次），</p>
+<p>填好后存成 CSV 导入，综合总排名会立刻算出来。</p>
+<p>工具会保存每一次导入的快照，所以可以随时回看、或者拿两次导入做对比。</p>
+<hr>
+<h2>五、还需要确认的一件事</h2>
+<p><strong>总排名按哪个口径算？</strong> 下面三个候选指向完全不同的结果：</p>
+<table><thead><tr><th>口径</th><th>第一名</th></tr></thead><tbody><tr><td>舞台投票排名</td><td>颜安</td></tr><tr><td>滚烫指数排名</td><td>唐九洲（长期第一）</td></tr><tr><td>成团结果</td><td>小沈阳（年度总冠军）</td></tr></tbody></table>
+<p>已知一个关键事实：总决赛投票里小沈阳排第 17 位，票数不到第 1 名的百分之一，</p>
+<p>但他是年度总冠军。<strong>投票排名和成团结果是两套完全不同的东西。</strong></p>
+<p>所以「总排名」具体按哪一种算，需要明确，否则做出来的结果会对不上。</p>
 </main></body>
 </html>
