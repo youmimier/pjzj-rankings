@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="披荆斩棘2026 榜单分析：导入排名与票数，切换三种口径查看综合总排名、单公榜单和名次变化。">
+<title>披荆斩棘榜单工具</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* 布局：单列表单式工具，顶部固定导航，内容区可横向滚动的宽表 */
+:root{
+  --bg:#0d1013; --surface:#151a1f; --surface2:#1c232a; --line:#2a333c;
+  --fg:#e9eef3; --muted:#9aa7b2; --dim:#6a767f;
+  --accent:#f0662e; --accent2:#f2a63b;
+  --ok:#3fbf87; --warn:#e8a33d; --danger:#e4575e;
+  --radius:10px;
+  --font:"Inter","PingFang SC","Microsoft Yahei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f5f6f8; --surface:#ffffff; --surface2:#eef1f4; --line:#dde2e8;
+    --fg:#1b2126; --muted:#5b6672; --dim:#88939e;
+    --accent:#d1500f; --accent2:#b57712;
+    --ok:#1f8f5f; --warn:#a9711a; --danger:#c23b45;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f5f6f8; --surface:#ffffff; --surface2:#eef1f4; --line:#dde2e8;
+  --fg:#1b2126; --muted:#5b6672; --dim:#88939e;
+  --accent:#d1500f; --accent2:#b57712;
+  --ok:#1f8f5f; --warn:#a9711a; --danger:#c23b45;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg); font-family:var(--font);
+  font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 56px;
+}
+.wrap{max-width:1000px;margin:0 auto}
+
+header{padding-block:22px 14px}
+h1{font-size:20px;margin:0 0 4px;font-weight:650;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);font-size:13px}
+
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+nav button{
+  background:var(--surface2);border:1px solid var(--line);color:var(--muted);
+  padding:7px 13px;border-radius:8px;font-size:13px;cursor:pointer;
+  font-family:inherit;min-height:34px;
+}
+nav button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{
+  outline:2px solid var(--accent2);outline-offset:2px
+}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+      padding:16px;margin-bottom:12px}
+.card > h2{font-size:14px;margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card > h2::before{content:"";width:3px;height:14px;background:var(--accent);border-radius:2px;flex:none}
+
+.note{color:var(--dim);font-size:12.5px;line-height:1.7;margin-top:10px}
+.note code{background:var(--surface2);padding:1px 5px;border-radius:4px;font-size:12px}
+.banner{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent);
+        border-radius:var(--radius);padding:12px 14px;margin-bottom:12px;font-size:13px;line-height:1.65}
+.banner b{color:var(--warn)}
+
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:8px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500;font-size:12px;letter-spacing:.02em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--surface2)}
+tbody tr:last-child td{border-bottom:none}
+
+.rk{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;
+    padding:0 5px;border-radius:6px;font-size:12px;background:var(--surface2);
+    color:var(--muted);font-variant-numeric:tabular-nums}
+.rk.top{background:var(--accent);color:#fff;font-weight:700}
+
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;min-width:0}
+label{font-size:13px;color:var(--muted)}
+select,input[type=number],input[type=text]{
+  background:var(--surface2);border:1px solid var(--line);color:var(--fg);
+  border-radius:7px;padding:6px 9px;font-size:13px;font-family:inherit;min-height:34px;max-width:100%}
+input[type=number]{width:80px}
+input[type=file]{color:var(--muted);font-size:13px;max-width:100%}
+
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);
+  padding:6px 12px;border-radius:7px;font-size:12.5px;cursor:pointer;font-family:inherit;min-height:32px}
+button.ghost:hover{color:var(--fg);border-color:var(--muted)}
+button.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid var(--line);color:var(--dim);
+  padding:4px 10px;border-radius:6px;font-size:12px;cursor:pointer;font-family:inherit;min-height:28px}
+.chip[aria-pressed="true"]{border-color:var(--accent2);color:var(--accent2)}
+
+.stat{display:flex;gap:26px;flex-wrap:wrap}
+.stat > div{font-size:12px;color:var(--muted)}
+.stat b{display:block;font-size:20px;color:var(--fg);font-weight:650;margin-top:2px;
+        font-variant-numeric:tabular-nums}
+.warnbar{color:var(--warn);font-size:12.5px;margin-top:8px;line-height:1.6}
+.empty{color:var(--dim);font-size:13px;padding:20px 0;text-align:center}
+td.ok{color:var(--ok);font-variant-numeric:tabular-nums}
+td.miss{color:var(--danger);font-variant-numeric:tabular-nums}
+
+pre.out{background:var(--surface2);border:1px solid var(--line);border-radius:8px;
+  padding:12px;overflow-x:auto;font-size:12px;line-height:1.6;max-height:280px;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 0}
+svg{display:block;max-width:100%}
+footer{color:var(--dim);font-size:12px;text-align:center;margin-top:24px;line-height:1.7}
+
+@media (max-width:640px){
+  header{padding-block:16px 12px}
+  h1{font-size:18px}
+  .card{padding:13px}
+  th,td{padding:7px 5px}
+  .stat{gap:18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>披荆斩棘 · 榜单分析</h1>
+    <div class="sub">导入数据，切换口径，看总榜、单公榜和名次变化。数据只存在你自己的浏览器里。</div>
+  </header>
+
+  <div class="banner" id="banner">
+    <b>还没有数据。</b>到「数据」页导入 CSV，或先看一份示例数据。
+  </div>
+
+  <nav id="nav">
+    <button data-tab="overview" aria-selected="true">数据总览</button>
+    <button data-tab="total" aria-selected="false">综合总排名</button>
+    <button data-tab="round" aria-selected="false">单公榜单</button>
+    <button data-tab="trend" aria-selected="false">排名趋势</button>
+    <button data-tab="compare" aria-selected="false">变化对比</button>
+    <button data-tab="data" aria-selected="false">数据</button>
+  </nav>
+
+  <main id="view"></main>
+
+  <footer>口径与缺失值规则在页面上明写 · 不上传任何数据</footer>
+</div>
+
+<script>
+const STAGES = ['初舞台','一公','二公','三公','四公','五公','总决赛'];
+const DEFAULT_ROSTER = ['孙楠','阿云嘎','张彬彬','小沈阳','颜安','王传君','姚琛','王赫野','米卡','曹骏',
+  '唐九洲','艾热AIR（D.M.G）','余文乐','邵子恒','王以太','满江','张睿','李光洁','王啸坤','管健嘉晨'];
+const STORE = 'pjzj_2026_snapshots_v1';
+
+const state = {
+  snapshots: [], activeId: null, cmpA: null, cmpB: null,
+  tab: 'overview', algo: 'A', base: 100, step: 10,
+  weights: {}, rounds: [], missing: 'skip',
+  roundFocus: null, trendPicks: [], pendingClear: false,
+};
+
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? '—' : Number(n).toLocaleString('zh-CN');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function activeSnap(){
+  return state.snapshots.find(s => s.id === state.activeId)
+      || state.snapshots[state.snapshots.length - 1] || null;
+}
+function snapById(id){ return state.snapshots.find(s => s.id === id) || null; }
+function recordsOf(id){ const s = snapById(id); return s ? s.records : []; }
+
+let _src = null;
+function recs(){ return _src || (activeSnap() ? activeSnap().records : []); }
+
+function roundsOf(list){
+  const seen = [...new Set(list.map(r => r.round))];
+  return seen.sort((a,b) => {
+    const ia = STAGES.indexOf(a), ib = STAGES.indexOf(b);
+    return (ia<0?99:ia) - (ib<0?99:ib) || a.localeCompare(b);
+  });
+}
+function playersOf(list){ return [...new Set(list.map(r => r.name))].sort(); }
+function allRounds(){ return roundsOf(recs()); }
+function allPlayers(){ return playersOf(recs()); }
+function cell(name, round){ return recs().find(r => r.name===name && r.round===round) || null; }
+
+function save(){
+  try{
+    localStorage.setItem(STORE, JSON.stringify({
+      snapshots: state.snapshots, activeId: state.activeId,
+      settings:{ algo:state.algo, base:state.base, step:state.step,
+                 weights:state.weights, missing:state.missing },
+    }));
+  }catch(e){ /* 隐私模式或超配额，忽略 */ }
+}
+function restore(){
+  try{
+    const raw = localStorage.getItem(STORE);
+    if(!raw) return;
+    const d = JSON.parse(raw);
+    state.snapshots = d.snapshots || [];
+    state.activeId = d.activeId || (state.snapshots[0] ? state.snapshots[0].id : null);
+    const s = d.settings || {};
+    Object.assign(state, {
+      algo: s.algo || 'A', base: s.base ?? 100, step: s.step ?? 10,
+      weights: s.weights || {}, missing: s.missing || 'skip',
+    });
+  }catch(e){ /* 坏数据当没有 */ }
+}
+
+/* ---------- 计算 ---------- */
+function pointsFor(rank){
+  if(rank == null) return null;
+  return Math.max(0, state.base - (rank - 1) * state.step);
+}
+function defaultWeight(round, rounds){
+  const i = rounds.indexOf(round);
+  const preset = [10,15,20,25,30];
+  return i>=0 && i<preset.length ? preset[i] : 10;
+}
+
+function compute(){
+  const rounds = state.rounds.length ? state.rounds : allRounds();
+  const players = allPlayers();
+  if(!rounds.length || !players.length) return { rows:[], note:'' };
+
+  const missing = state.missing;
+  const rows = players.map(name => {
+    const ranks = {}, votes = {};
+    rounds.forEach(r => {
+      const c = cell(name, r);
+      ranks[r] = c ? c.rank : null;
+      votes[r] = c ? c.votes : null;
+    });
+
+    let score = null, missingRounds = [];
+
+    if(state.algo === 'B'){
+      const vals = rounds.map(r => votes[r]);
+      const have = vals.filter(v => v != null);
+      missingRounds = rounds.filter(r => votes[r] == null);
+      if(!have.length) score = null;
+      else if(missing === 'strict' && missingRounds.length) score = null;
+      else if(missing === 'avg')
+        score = Math.round(have.reduce((a,v)=>a+v,0) / have.length * rounds.length);
+      else score = have.reduce((a,v)=>a+v,0);
+    }else{
+      const ws = rounds.map(r => state.algo === 'C'
+        ? (state.weights[r] ?? defaultWeight(r, rounds)) : 1);
+      const pts = rounds.map(r => pointsFor(ranks[r]));
+      const present = pts.filter(p => p != null);
+      missingRounds = rounds.filter((r,i) => pts[i] == null);
+      const sumW = rounds.reduce((a,_r,i) => pts[i]==null ? a : a + pts[i]*ws[i], 0);
+      const usedW = rounds.reduce((a,_r,i) => pts[i]==null ? a : a + ws[i], 0);
+      const meanPts = present.length ? present.reduce((a,b)=>a+b,0)/present.length : null;
+
+      if(!present.length) score = null;
+      else if(missing === 'strict' && missingRounds.length) score = null;
+      else if(missing === 'avg')
+        score = state.algo === 'C' ? Math.round(meanPts*10)/10 : Math.round(meanPts*rounds.length);
+      else
+        score = state.algo === 'C'
+          ? (usedW ? Math.round(sumW/usedW*100*10)/10 : null)
+          : sumW;
+    }
+    return { name, score, ranks, votes, missingRounds };
+  });
+
+  const scored = rows.filter(r => r.score != null).sort((a,b) => b.score - a.score || a.name.localeCompare(b.name));
+  const unscored = rows.filter(r => r.score == null).sort((a,b) => a.name.localeCompare(b.name));
+  let prev = null, rk = 0;
+  scored.forEach((r,i) => { if(r.score !== prev){ rk = i+1; prev = r.score; } r.rankNo = rk; });
+  unscored.forEach(r => { r.rankNo = null; });
+
+  const missCount = rows.filter(r => r.missingRounds.length).length;
+  const dropped = rows.filter(r => r.score == null && r.missingRounds.length).length;
+  const what = state.algo === 'B' ? '票数' : '名次';
+  let note = '';
+  if(missCount){
+    if(missing === 'strict')
+      note = `${missCount} 位选手有公次缺${what}，按严格规则不上榜`
+        + (dropped ? `（其中 ${dropped} 位因此没有综合分）` : '') + '。';
+    else if(missing === 'avg')
+      note = `${missCount} 位选手有公次缺${what}，已按场均折算到全部公次。`;
+    else
+      note = `${missCount} 位选手有公次缺${what}，只用已参与的公次计算。`
+        + (state.algo === 'B' ? '总票数会被低估，横向比较要谨慎。' : '');
+  }
+  return { rows: [...scored, ...unscored], rounds, note };
+}
+function algoName(){
+  return { A:'A · 名次积分法', B:'B · 票数累计法', C:'C · 加权积分法' }[state.algo];
+}
+
+/* ---------- 视图 ---------- */
+function render(){
+  document.querySelectorAll('#nav button').forEach(b =>
+    b.setAttribute('aria-selected', b.dataset.tab === state.tab));
+  $('#banner').hidden = recs().length > 0;
+  const v = { overview:viewOverview, total:viewTotal, round:viewRound,
+              trend:viewTrend, compare:viewCompare, data:viewData }[state.tab];
+  $('#view').innerHTML = v();
+  bind();
+  state.pendingClear = false;
+}
+
+function emptyPanel(title, msg){
+  return `<div class="card"><h2>${esc(title)}</h2><div class="empty">${esc(msg)}</div></div>`;
+}
+function statBlock(items){
+  return `<div class="stat">${items.map(([k,v]) =>
+    `<div>${esc(k)}<b>${esc(v)}</b></div>`).join('')}</div>`;
+}
+
+function viewOverview(){
+  if(!recs().length){
+    return emptyPanel('数据总览', '导入数据后这里会显示各公次完整度和最新排名。')
+      + `<div class="card"><h2>先看示例</h2>
+         <div class="note" style="margin-top:0">没有真实数据也可以先点下面的按钮加载一份示例，看看三种口径有什么区别。</div>
+         <div class="row" style="margin-top:12px"><button class="ghost" id="demo">加载示例数据</button></div></div>`;
+  }
+  const rounds = allRounds();
+  const { rows } = compute();
+  const top = rows.filter(r => r.rankNo).slice(0,10);
+
+  return `
+  <div class="card"><h2>数据状态</h2>
+    ${statBlock([
+      ['记录条数', recs().length],
+      ['选手数', allPlayers().length],
+      ['公次数', rounds.length],
+      ['快照数', state.snapshots.length],
+      ['当前快照', activeSnap() ? activeSnap().name : '—'],
+    ])}
+  </div>
+  <div class="card"><h2>各公次数据完整度</h2>
+    <div class="tblwrap"><table>
+      <thead><tr><th>公次</th><th class="n">选手数</th><th class="n">有名次</th><th class="n">有票数</th></tr></thead>
+      <tbody>${rounds.map(r => {
+        const n = recs().filter(x => x.round === r).length;
+        const rk = recs().filter(x => x.round === r && x.rank != null).length;
+        const vt = recs().filter(x => x.round === r && x.votes != null).length;
+        return `<tr><td>${esc(r)}</td><td class="n">${n}</td>
+          <td class="${rk?'ok':'miss'}">${rk}</td><td class="${vt?'ok':'miss'}">${vt}</td></tr>`;
+      }).join('')}</tbody></table></div>
+  </div>
+  <div class="card"><h2>综合排名 TOP 10 · ${esc(algoName())}</h2>
+    ${top.length ? `<div class="tblwrap"><table>
+      <thead><tr><th>名次</th><th>选手</th><th class="n">综合分</th></tr></thead>
+      <tbody>${top.map(r => `<tr>
+        <td><span class="rk ${r.rankNo===1?'top':''}">${r.rankNo}</span></td>
+        <td>${esc(r.name)}</td><td class="n">${fmt(r.score)}</td></tr>`).join('')}
+      </tbody></table></div>`
+      : '<div class="empty">当前口径下算不出排名，去「综合总排名」看提示</div>'}
+  </div>`;
+}
+
+function viewTotal(){
+  if(!recs().length) return emptyPanel('综合总排名', '需要先导入数据。');
+  const rounds = allRounds();
+  const { rows, note } = compute();
+
+  const params = state.algo === 'A' ? `
+    <div class="row">
+      <label for="base">第一名得分</label><input type="number" id="base" value="${state.base}" min="1" step="10">
+      <label for="step">每降一名扣</label><input type="number" id="step" value="${state.step}" min="0" step="1">
+    </div>`
+    : state.algo === 'C' ? `
+    <div class="row"><label>各公权重</label></div>
+    <div class="row">${rounds.map(r => `
+      <label for="w_${esc(r)}">${esc(r)}</label>
+      <input type="number" id="w_${esc(r)}" class="w" data-round="${esc(r)}" min="0" step="1"
+             value="${state.weights[r] ?? defaultWeight(r, rounds)}">`).join('')}</div>`
+    : `<div class="note" style="margin-top:0">票数累计不需要参数，直接相加。</div>`;
+
+  return `
+  <div class="card"><h2>计算口径</h2>
+    <div class="row">
+      <label for="algo">口径</label>
+      <select id="algo">
+        <option value="A"${state.algo==='A'?' selected':''}>A · 名次积分法</option>
+        <option value="B"${state.algo==='B'?' selected':''}>B · 票数累计法</option>
+        <option value="C"${state.algo==='C'?' selected':''}>C · 加权积分法</option>
+      </select>
+      <label for="missing">缺失值</label>
+      <select id="missing">
+        <option value="skip"${state.missing==='skip'?' selected':''}>只用已参与的公次算</option>
+        <option value="avg"${state.missing==='avg'?' selected':''}>按场均折算到全部公次</option>
+        <option value="strict"${state.missing==='strict'?' selected':''}>缺一个公次就不上榜</option>
+      </select>
+    </div>
+    ${params}
+    <div class="row"><label>参与计算的公次</label></div>
+    <div class="chips">${rounds.map(r => `
+      <button class="chip" data-round="${esc(r)}"
+        aria-pressed="${state.rounds.includes(r) || !state.rounds.length}">${esc(r)}</button>`).join('')}</div>
+    ${note ? `<div class="warnbar">${esc(note)}</div>` : ''}
+  </div>
+  <div class="card"><h2>总排名 · ${esc(algoName())}</h2>
+    ${rows.length ? `<div class="tblwrap"><table>
+      <thead><tr><th>名次</th><th>选手</th>
+        ${rounds.map(r => `<th class="n">${esc(r)}</th>`).join('')}
+        <th class="n">综合分</th><th class="n">计入</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td>${r.rankNo ? `<span class="rk ${r.rankNo===1?'top':''}">${r.rankNo}</span>` : '<span class="rk">—</span>'}</td>
+        <td>${esc(r.name)}</td>
+        ${rounds.map(rd => `<td class="n">${r.ranks[rd]==null?'—':'#'+r.ranks[rd]}</td>`).join('')}
+        <td class="n">${fmt(r.score)}</td>
+        <td class="n">${rounds.length - r.missingRounds.length}/${rounds.length}</td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="note">格子里是各公名次；综合分按当前口径算出。</div>`
+      : '<div class="empty">没有可计算的数据</div>'}
+  </div>`;
+}
+
+function viewRound(){
+  const rounds = allRounds();
+  if(!rounds.length) return emptyPanel('单公榜单', '需要先导入数据。');
+  const focus = state.roundFocus && rounds.includes(state.roundFocus) ? state.roundFocus : rounds[0];
+  const list = recs().filter(r => r.round === focus).sort((a,b) => (a.rank ?? 999) - (b.rank ?? 999));
+
+  return `
+  <div class="card"><h2>选择公次</h2>
+    <div class="chips">${rounds.map(r => `
+      <button class="chip" data-focus="${esc(r)}" aria-pressed="${r===focus}">${esc(r)}</button>`).join('')}</div>
+  </div>
+  <div class="card"><h2>${esc(focus)}</h2>
+    ${list.length ? `<div class="tblwrap"><table>
+      <thead><tr><th>名次</th><th>选手</th><th class="n">票数</th></tr></thead>
+      <tbody>${list.map(r => `<tr>
+        <td>${r.rank ? `<span class="rk ${r.rank===1?'top':''}">${r.rank}</span>` : '<span class="rk">—</span>'}</td>
+        <td>${esc(r.name)}</td><td class="n">${fmt(r.votes)}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="empty">这一公还没有数据</div>'}
+  </div>`;
+}
+
+function viewTrend(){
+  const rounds = allRounds();
+  if(!rounds.length) return emptyPanel('排名趋势', '需要先导入数据。');
+  const { rows } = compute();
+  const top = rows.filter(r => r.rankNo).slice(0,10);
+  const picks = state.trendPicks.length ? state.trendPicks : top.slice(0,5).map(r => r.name);
+  const maxRank = Math.max(...recs().map(r => r.rank || 0), 1);
+
+  const W = 660, H = 300, PL = 44, PR = 14, PT = 18, PB = 36;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const X = i => PL + (rounds.length === 1 ? iw/2 : (i/(rounds.length-1))*iw);
+  const Y = rk => PT + ((rk-1)/Math.max(1,maxRank-1))*ih;
+  const colors = ['#f0662e','#f2a63b','#3fbf87','#5aa9e6','#c084fc','#e4575e','#22d3ee','#a3e635','#f472b6','#94a3ad'];
+
+  const series = picks.map((name,i) => ({
+    name, color: colors[i % colors.length],
+    pts: rounds.map((r,j) => {
+      const c = cell(name, r);
+      return c && c.rank != null ? [X(j), Y(c.rank)] : null;
+    }),
+  }));
+
+  const paths = series.map(s => {
+    const runs = []; let cur = [];
+    s.pts.forEach(p => { if(p) cur.push(p); else if(cur.length){ runs.push(cur); cur = []; } });
+    if(cur.length) runs.push(cur);
+    const d = runs.map(run => run.map((p,i) => (i?'L':'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')).join(' ');
+    const dots = s.pts.filter(Boolean).map(p =>
+      `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="${s.color}"/>`).join('');
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
+  }).join('');
+
+  const grid = [1, Math.ceil(maxRank/2), maxRank].map(rk =>
+    `<line x1="${PL}" y1="${Y(rk)}" x2="${W-PR}" y2="${Y(rk)}" stroke="var(--line)" stroke-dasharray="3 3"/>
+     <text x="${PL-8}" y="${Y(rk)+4}" text-anchor="end" font-size="11" fill="var(--dim)">#${rk}</text>`).join('');
+  const xlab = rounds.map((r,i) =>
+    `<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="11" fill="var(--dim)">${esc(r)}</text>`).join('');
+  const legend = series.map(s =>
+    `<span style="color:${s.color};font-size:12px">■ ${esc(s.name)}</span>`).join('　');
+
+  return `
+  <div class="card"><h2>选选手（最多 10 位）</h2>
+    <div class="chips">${allPlayers().map(p => `
+      <button class="chip" data-pick="${esc(p)}" aria-pressed="${picks.includes(p)}">${esc(p)}</button>`).join('')}</div>
+  </div>
+  <div class="card"><h2>名次变化</h2>
+    ${series.length ? `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="各选手名次随公次变化的折线图">
+      <rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/>
+      ${grid}${xlab}${paths}
+    </svg>
+    <div style="margin-top:10px;line-height:2">${legend}</div>
+    <div class="note">纵轴是名次，越靠上越前。折线断开表示该公次没有这位选手的数据。</div>`
+      : '<div class="empty">还没有选手可选</div>'}
+  </div>`;
+}
+
+function rankMapOf(snapId){
+  const saved = _src;
+  _src = recordsOf(snapId);
+  let rows = [];
+  try{ rows = compute().rows; } finally { _src = saved; }
+  const m = new Map();
+  rows.forEach(r => {
+    const vs = Object.values(r.votes).filter(v => v != null);
+    m.set(r.name, { rank: r.rankNo, score: r.score,
+                    votes: vs.length ? vs.reduce((a,b)=>a+b,0) : null });
+  });
+  return m;
+}
+
+function viewCompare(){
+  if(state.snapshots.length < 2){
+    return emptyPanel('变化对比',
+      '至少要两份快照。每次导入都会存一份，拿新数据再导入一次就能对比了。');
+  }
+  const snaps = state.snapshots;
+  const aId = state.cmpA || snaps[snaps.length-2].id;
+  const bId = state.cmpB || snaps[snaps.length-1].id;
+  const A = rankMapOf(aId), B = rankMapOf(bId);
+
+  const names = [...new Set([...A.keys(), ...B.keys()])].sort();
+  const rows = names.map(name => {
+    const a = A.get(name) || null, b = B.get(name) || null;
+    let delta = null, kind;
+    if(a && b && a.rank && b.rank){
+      delta = a.rank - b.rank;
+      kind = delta > 0 ? 'up' : delta < 0 ? 'down' : 'same';
+    }else if(!a && b) kind = 'new';
+    else if(a && !b) kind = 'out';
+    else kind = 'noscore';
+    return { name, a, b, delta, kind };
+  });
+  const order = { up:0, down:1, new:2, out:3, same:4, noscore:5 };
+  rows.sort((x,y) => (order[x.kind]-order[y.kind])
+    || (Math.abs(y.delta ?? 0) - Math.abs(x.delta ?? 0))
+    || x.name.localeCompare(y.name));
+
+  const label = k => ({up:'↑ 上升',down:'↓ 下降',new:'★ 新进榜',out:'× 退出',same:'— 不变',noscore:'? 缺分'}[k]);
+  const color = k => ({up:'var(--ok)',down:'var(--danger)',new:'var(--accent2)',out:'var(--dim)',same:'var(--muted)',noscore:'var(--dim)'}[k]);
+
+  return `
+  <div class="card"><h2>选择两份快照</h2>
+    <div class="row">
+      <label for="cmpA">较早</label>
+      <select id="cmpA">${snaps.map(s =>
+        `<option value="${s.id}"${s.id===aId?' selected':''}>${esc(s.name)}（${s.records.length} 条）</option>`).join('')}</select>
+      <label for="cmpB">较晚</label>
+      <select id="cmpB">${snaps.map(s =>
+        `<option value="${s.id}"${s.id===bId?' selected':''}>${esc(s.name)}（${s.records.length} 条）</option>`).join('')}</select>
+    </div>
+    <div class="note">按当前口径（${esc(algoName())}）分别计算两份快照再比较。口径变了，对比结果也会变。</div>
+  </div>
+  <div class="card"><h2>名次变化</h2>
+    <div class="tblwrap"><table>
+      <thead><tr><th>选手</th><th class="n">较早</th><th class="n">较晚</th><th>变化</th><th class="n">票数变化</th></tr></thead>
+      <tbody>${rows.map(r => {
+        const dv = (r.a && r.b && r.a.votes != null && r.b.votes != null) ? r.b.votes - r.a.votes : null;
+        return `<tr>
+          <td>${esc(r.name)}</td>
+          <td class="n">${r.a && r.a.rank ? '#'+r.a.rank : '—'}</td>
+          <td class="n">${r.b && r.b.rank ? '#'+r.b.rank : '—'}</td>
+          <td style="color:${color(r.kind)}">${label(r.kind)}${r.delta ? ' '+Math.abs(r.delta)+' 名' : ''}</td>
+          <td class="n">${dv == null ? '—' : (dv>0?'+':'')+dv.toLocaleString('zh-CN')}</td></tr>`;
+      }).join('')}</tbody></table></div>
+    <div class="note">「上升 3 名」指名次数字从 5 变到 2。</div>
+  </div>`;
+}
+
+function viewData(){
+  return `
+  <div class="card"><h2>导入</h2>
+    <div class="note" style="margin-top:0">
+      必需列 <code>选手</code> <code>公次</code>，可选列 <code>排名</code> <code>票数</code> <code>采集时间</code>。
+      留空表示这一公没有数据，和填 0 不是一回事。
+    </div>
+    <div class="row" style="margin-top:12px">
+      <input type="file" id="file" accept=".csv,text/csv" aria-label="选择 CSV 文件">
+      <button class="ghost" id="tpl">显示空白模板</button>
+      <button class="ghost" id="demo">加载示例数据</button>
+      <button class="ghost ${state.pendingClear?'danger':''}" id="clear">
+        ${state.pendingClear ? '再点一次确认清空' : '清空全部快照'}
+      </button>
+    </div>
+    <div class="note" id="msg"></div>
+  </div>
+  <div class="card"><h2>历史快照（${state.snapshots.length}）</h2>
+    ${state.snapshots.length ? `<div class="tblwrap"><table>
+      <thead><tr><th>快照</th><th class="n">条数</th><th class="n">状态</th><th></th></tr></thead>
+      <tbody>${state.snapshots.slice().reverse().map(s => `<tr>
+        <td>${esc(s.name)}</td><td class="n">${s.records.length}</td>
+        <td class="n">${s.id===state.activeId?'当前':''}</td>
+        <td class="n" style="white-space:nowrap">
+          ${s.id===state.activeId?'':`<button class="ghost" data-activate="${s.id}" style="padding:2px 8px;font-size:11.5px">设为当前</button>`}
+          <button class="ghost" data-del="${s.id}" style="padding:2px 8px;font-size:11.5px">删除</button>
+        </td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty">还没有快照</div>'}
+    <div class="note">每次导入都会新增一份快照，不覆盖历史。当前快照用于总览、总榜、单公榜和趋势。</div>
+  </div>
+  <div class="card"><h2>导出</h2>
+    <div class="row">
+      <button class="ghost" id="exp-raw">原始数据</button>
+      <button class="ghost" id="exp-total">当前总榜</button>
+      <button class="ghost" id="copy" hidden>复制</button>
+    </div>
+    <div class="note">点一下把内容显示出来，全选复制，粘到 Excel 或存成 .csv 即可。</div>
+    <pre class="out" id="out" hidden></pre>
+  </div>`;
+}
+
+/* ---------- 交互 ---------- */
+function bind(){
+  document.querySelectorAll('#nav button').forEach(b => {
+    b.onclick = () => { state.tab = b.dataset.tab; render(); };
+  });
+  const set = (sel, fn) => { const el = $(sel); if(el) fn(el); };
+  set('#algo', el => el.onchange = () => { state.algo = el.value; save(); render(); });
+  set('#missing', el => el.onchange = () => { state.missing = el.value; save(); render(); });
+  set('#base', el => el.oninput = () => { state.base = Number(el.value)||1; save(); render(); });
+  set('#step', el => el.oninput = () => { state.step = Number(el.value)||0; save(); render(); });
+
+  document.querySelectorAll('.w').forEach(inp => {
+    inp.oninput = () => { state.weights[inp.dataset.round] = Number(inp.value)||0; save(); render(); };
+  });
+  document.querySelectorAll('.chip[data-round]').forEach(c => {
+    c.onclick = () => {
+      const r = c.dataset.round, all = allRounds();
+      let cur = state.rounds.length ? [...state.rounds] : [...all];
+      cur = cur.includes(r) ? cur.filter(x => x !== r) : [...cur, r];
+      state.rounds = cur.length === all.length ? [] : cur;
+      save(); render();
+    };
+  });
+  document.querySelectorAll('.chip[data-focus]').forEach(c => {
+    c.onclick = () => { state.roundFocus = c.dataset.focus; render(); };
+  });
+  document.querySelectorAll('.chip[data-pick]').forEach(c => {
+    c.onclick = () => {
+      const p = c.dataset.pick;
+      let cur = state.trendPicks.length ? [...state.trendPicks]
+        : compute().rows.filter(r => r.rankNo).slice(0,5).map(r => r.name);
+      cur = cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p].slice(-10);
+      state.trendPicks = cur; render();
+    };
+  });
+
+  set('#file', el => el.onchange = e => {
+    const f = e.target.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { $('#msg').textContent = importCSV(rd.result); };
+    rd.readAsText(f, 'utf-8');
+  });
+  set('#tpl', el => el.onclick = () => showOut('模板', templateCSV()));
+  set('#demo', el => el.onclick = () => loadDemo());
+  set('#clear', el => el.onclick = () => {
+    if(!state.pendingClear){ state.pendingClear = true; render(); return; }
+    state.snapshots = []; state.activeId = null; state.cmpA = null; state.cmpB = null;
+    state.pendingClear = false; save(); render();
+  });
+
+  set('#exp-raw', el => el.onclick = () => showOut('原始数据', rawCSV()));
+  set('#exp-total', el => el.onclick = () => showOut('当前总榜', totalCSV()));
+  set('#copy', el => el.onclick = async () => {
+    const text = $('#out').textContent;
+    try{
+      await navigator.clipboard.writeText(text);
+      el.textContent = '已复制';
+      setTimeout(() => { el.textContent = '复制'; }, 1500);
+    }catch(e){
+      const r = document.createRange(); r.selectNodeContents($('#out'));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      el.textContent = '已选中，请按 Ctrl/⌘+C';
+    }
+  });
+
+  document.querySelectorAll('[data-activate]').forEach(b => {
+    b.onclick = () => { state.activeId = b.dataset.activate; save(); render(); };
+  });
+  document.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = () => {
+      state.snapshots = state.snapshots.filter(s => s.id !== b.dataset.del);
+      state.cmpA = state.cmpA === b.dataset.del ? null : state.cmpA;
+      state.cmpB = state.cmpB === b.dataset.del ? null : state.cmpB;
+      if(state.activeId === b.dataset.del)
+        state.activeId = state.snapshots.length ? state.snapshots[state.snapshots.length-1].id : null;
+      save(); render();
+    };
+  });
+}
+
+function showOut(title, text){
+  const out = $('#out'), btn = $('#copy');
+  out.textContent = text;
+  out.hidden = false;
+  btn.hidden = false;
+  btn.textContent = '复制';
+  $('#msg') && ($('#msg').textContent = `已生成「${title}」，下面可以全选复制。`);
+}
+
+/* ---------- 数据 ---------- */
+function parseCSV(text){
+  const rows = []; let row = [], cv = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){
+      if(c === '"'){ if(text[i+1] === '"'){ cv += '"'; i++; } else q = false; }
+      else cv += c;
+    }else if(c === '"') q = true;
+    else if(c === ','){ row.push(cv); cv = ''; }
+    else if(c === '\n' || c === '\r'){
+      if(c === '\r' && text[i+1] === '\n') i++;
+      row.push(cv); cv = '';
+      if(row.some(v => v !== '')) rows.push(row);
+      row = [];
+    }else cv += c;
+  }
+  row.push(cv);
+  if(row.some(v => v !== '')) rows.push(row);
+  return rows;
+}
+
+function importCSV(text){
+  const rows = parseCSV(text);
+  if(!rows.length) return '文件是空的';
+  const head = rows[0].map(h => h.trim());
+  const col = n => head.indexOf(n);
+  if(col('选手') < 0 || col('公次') < 0)
+    return `缺少必需列「选手」或「公次」。当前表头：${head.join('、')}`;
+
+  const num = v => {
+    const s = String(v ?? '').trim().replace(/[,，\s]/g, '');
+    if(s === '' || s === '-' || s === '—') return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  const out = []; let bad = 0;
+  rows.slice(1).forEach(r => {
+    const name = (r[col('选手')] || '').trim();
+    const round = (r[col('公次')] || '').trim();
+    if(!name || !round) return;
+    const rank = col('排名') >= 0 ? num(r[col('排名')]) : null;
+    const votes = col('票数') >= 0 ? num(r[col('票数')]) : null;
+    if(rank == null && votes == null){ bad++; return; }
+    out.push({ name, round, rank, votes, ts: col('采集时间') >= 0 ? (r[col('采集时间')]||'').trim() : '' });
+  });
+  if(!out.length) return '没有解析出有效数据：排名和票数两列都是空的行被跳过了。';
+
+  addSnapshot(out);
+  return `导入成功 ${out.length} 条` + (bad ? `，${bad} 行因名次和票数都为空被跳过` : '');
+}
+
+function addSnapshot(records){
+  const at = new Date();
+  const id = 's' + at.getTime();
+  const name = `${at.getMonth()+1}/${at.getDate()} ${String(at.getHours()).padStart(2,'0')}:${String(at.getMinutes()).padStart(2,'0')}`;
+  state.snapshots.push({ id, at: at.toISOString(), name, records });
+  state.activeId = id;
+  state.rounds = []; state.trendPicks = [];
+  const prev = state.snapshots[state.snapshots.length - 2];
+  if(prev){ state.cmpA = prev.id; state.cmpB = id; }
+  save(); render();
+}
+
+function templateCSV(){
+  const roster = allPlayers().length ? allPlayers() : DEFAULT_ROSTER;
+  const lines = ['选手,公次,排名,票数,采集时间'];
+  ['一公','二公','三公','四公','五公'].forEach(s => roster.forEach(n => lines.push(`${n},${s},,,`)));
+  return lines.join('\n');
+}
+
+function rawCSV(){
+  const lines = ['选手,公次,排名,票数,采集时间',
+    ...recs().map(r => [r.name, r.round, r.rank ?? '', r.votes ?? '', r.ts || '']
+      .map(v => `"${String(v).replace(/"/g,'""')}"`).join(','))];
+  return lines.join('\n');
+}
+
+function totalCSV(){
+  const { rows } = compute();
+  const rounds = allRounds();
+  const head = ['综合排名','选手','综合分','口径',
+    ...rounds.map(r => r+'名次'), ...rounds.map(r => r+'票数')];
+  const lines = [head.join(',')];
+  rows.forEach(r => {
+    lines.push([r.rankNo ?? '', r.name, r.score ?? '', algoName(),
+      ...rounds.map(x => r.ranks[x] ?? ''), ...rounds.map(x => r.votes[x] ?? '')]
+      .map(v => `"${String(v).replace(/"/g,'""')}"`).join(','));
+  });
+  return lines.join('\n');
+}
+
+function loadDemo(){
+  const roster = DEFAULT_ROSTER.slice(0, 10);
+  const rounds = ['一公','二公','三公','四公','五公'];
+  const recsOut = [];
+  const seed = [3,7,11,19,23,29,31,37,41,43];
+  roster.forEach((name, pi) => {
+    rounds.forEach((rd, ri) => {
+      const rank = ((seed[pi] + ri * 5) % roster.length) + 1;
+      const votes = 1500000 - rank * 90000 + ((pi * 37 + ri * 53) % 17) * 1500;
+      recsOut.push({ name, round: rd, rank, votes, ts: '' });
+    });
+  });
+  addSnapshot(recsOut);
+}
+
+restore();
+render();
+</script>
+
+</html>
