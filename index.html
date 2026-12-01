@@ -117,7 +117,10 @@ pre.out{background:var(--surface2);border:1px solid var(--line);border-radius:8p
   padding:12px;overflow-x:auto;font-size:12px;line-height:1.6;max-height:280px;
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;margin:10px 0 0}
 svg{display:block;max-width:100%}
-footer{color:var(--dim);font-size:12px;text-align:center;margin-top:24px;line-height:1.7}
+footer{color:var(--dim);font-size:12px;text-align:center;margin-top:24px;line-height:1.9}
+a{color:var(--accent2);text-decoration:none}
+a:hover{text-decoration:underline}
+.doclink{display:inline-block;margin-top:6px;font-size:12.5px}
 
 @media (max-width:640px){
   header{padding-block:16px 12px}
@@ -150,7 +153,8 @@ footer{color:var(--dim);font-size:12px;text-align:center;margin-top:24px;line-he
 
   <main id="view"></main>
 
-  <footer>口径与缺失值规则在页面上明写 · 不上传任何数据</footer>
+  <footer>口径与缺失值规则在页面上明写 · 不上传任何数据<br>
+    <a class="doclink" href="missing.html">哪些数据读不到、需要谁提供 →</a></footer>
 </div>
 
 <script>
